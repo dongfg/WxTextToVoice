@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <OutputType Condition="'$(Probe)' == 'true'">Exe</OutputType>
+    <EnableDefaultApplicationDefinition Condition="'$(Probe)' == 'true'">false</EnableDefaultApplicationDefinition>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <PlatformTarget>x64</PlatformTarget>
+    <SatelliteResourceLanguages>zh-Hans</SatelliteResourceLanguages>
+    <UseAppHost>true</UseAppHost>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
+    <PackageReference Include="NAudio.WinMM" Version="2.2.1" />
+    <None Update="ThirdParty\EdgeTTS\LICENSE" CopyToOutputDirectory="PreserveNewest" />
+    <Using Include="System.IO" />
+    <FrameworkReference Include="Microsoft.WindowsDesktop.App.WindowsForms" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(Probe)' != 'true'">
+    <Compile Remove="Phase1\*.cs" />
+    <!-- Only restore the Windows x64 native engine. -->
+    <PackageDownload Include="org.k2fsa.sherpa.onnx" Version="[2.0.4]" />
+    <Reference Include="sherpa-onnx" HintPath="$(NuGetPackageRoot)/org.k2fsa.sherpa.onnx/2.0.4/lib/net10.0/sherpa-onnx.dll" />
+    <PackageReference Include="org.k2fsa.sherpa.onnx.runtime.win-x64" Version="2.0.4" />
+    <None Update="ThirdParty\Offline\*.txt;Models\Melo.sha256;Models\Melo\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(Probe)' == 'true'">
+    <Page Remove="App.xaml;MainWindow.xaml;SettingsWindow.xaml;RecordingProgress.xaml" />
+    <Compile Remove="*.xaml.cs;Tray.cs;LocalTts.cs" />
+    <None Update="Phase1\sample.wav" Link="sample.wav" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
