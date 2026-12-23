@@ -111,7 +111,8 @@ try
     if (record)
     {
         token.ThrowIfCancellationRequested();
-        await Keyboard.HoldAsync(target, async () =>
+        Keyboard.CheckTarget(target);
+        await Keyboard.HoldAsync(async () =>
         {
             recordingStarted = true;
             await Task.Delay(start, token);

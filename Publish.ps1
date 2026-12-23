@@ -6,7 +6,6 @@ param(
 $ErrorActionPreference = 'Stop'
 $dotnet = Join-Path $env:LOCALAPPDATA 'TextToMic\sdk\dotnet.exe'
 if ($env:GITHUB_ACTIONS -or !(Test-Path -LiteralPath $dotnet)) { $dotnet = 'dotnet' }
-& (Join-Path $PSScriptRoot 'Prepare-Models.ps1')
 
 $project = Join-Path $PSScriptRoot 'TextToMic.csproj'
 $destination = Join-Path $PSScriptRoot "bin\releases\$Version"
@@ -27,8 +26,7 @@ foreach ($flavor in 'self-contained', 'framework-dependent') {
     try {
         & $dotnet @options --self-contained $bundled.ToString().ToLowerInvariant() -o $out
         if ($LASTEXITCODE -ne 0) { throw "Publish failed for $flavor" }
-        foreach ($item in 'TextToMic.exe','Models\Melo\model.onnx','Models\Melo.sha256',
-            'sherpa-onnx.dll','onnxruntime.dll','sherpa-onnx-c-api.dll','WinRT.Runtime.dll') {
+        foreach ($item in 'TextToMic.exe','WinRT.Runtime.dll') {
             if (!(Test-Path -LiteralPath (Join-Path $out $item))) { throw "Missing $item" }
         }
         $app = Get-Item -LiteralPath (Join-Path $out 'TextToMic.exe')

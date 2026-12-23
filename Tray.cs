@@ -1,29 +1,19 @@
 using System.Drawing;
-using System.Runtime.InteropServices;
 using Forms = System.Windows.Forms;
 
 namespace TextToMic;
 
 internal sealed class Tray : IDisposable
 {
-    [DllImport("user32.dll")]
-    private static extern bool DestroyIcon(nint handle);
     private readonly Forms.ContextMenuStrip menu = new();
     private readonly Forms.NotifyIcon icon = new();
     private readonly Icon logo;
 
     internal Tray(Action open, Action settings, Action exit)
     {
-        using var bitmap = new Bitmap(32, 32);
-        using var graphics = Graphics.FromImage(bitmap);
-        graphics.Clear(Color.FromArgb(17, 104, 93));
-        using var pen = new Pen(Color.White, 3);
-        int[] heights = [4, 14, 24, 16, 6];
-        for (int i = 0; i < heights.Length; i++)
-            graphics.DrawLine(pen, 6 + i * 5, 16 - heights[i] / 2, 6 + i * 5, 16 + heights[i] / 2);
-        var handle = bitmap.GetHicon();
-        try { logo = (Icon)Icon.FromHandle(handle).Clone(); }
-        finally { DestroyIcon(handle); }
+        using var stream = System.Windows.Application.GetResourceStream(
+            new Uri("TextToMic.ico", UriKind.Relative)).Stream;
+        logo = new Icon(stream, Forms.SystemInformation.SmallIconSize);
         menu.Items.Add("打开窗口", null, (_, _) => open());
         menu.Items.Add("设置", null, (_, _) => settings());
         menu.Items.Add("退出", null, (_, _) => exit());

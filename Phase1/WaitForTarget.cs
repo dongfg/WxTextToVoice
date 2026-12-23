@@ -1,5 +1,16 @@
+using System.Runtime.InteropServices;
+
 internal static partial class Keyboard
 {
+    [DllImport("user32.dll")]
+    internal static extern nint GetForegroundWindow();
+
+    internal static void CheckTarget(nint target)
+    {
+        if (target == 0 || GetForegroundWindow() != target)
+            throw new InvalidOperationException("前台窗口发生变化，已中止。");
+    }
+
     internal static async Task<nint> WaitForTargetAsync(nint original, CancellationToken token)
     {
         const int f8 = 0x77;

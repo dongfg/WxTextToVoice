@@ -1,57 +1,93 @@
 <Window x:Class="TextToMic.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
- xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="TextToMic" Width="560" Height="512"
- MinWidth="510" MinHeight="470" FontFamily="Microsoft YaHei UI" FontSize="14" Background="#F5F7FA"
- WindowStartupLocation="CenterScreen" PreviewKeyDown="OnKey" Closing="OnClosing">
- <Grid Margin="22,16,22,16">
-  <Grid.RowDefinitions>
-   <RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/>
-   <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
-  </Grid.RowDefinitions>
-  <DockPanel Margin="0,0,0,14">
-   <Button DockPanel.Dock="Right" x:Name="SettingsButton" Click="SettingsClick" Padding="12,5">设置</Button>
-   <ComboBox DockPanel.Dock="Right" Margin="0,0,10,0" Width="164" x:Name="Provider"
-    DisplayMemberPath="Name" SelectedValuePath="Id" SelectionChanged="ProviderChanged" ToolTip="本次语音服务"/>
-   <StackPanel Orientation="Horizontal">
-    <Border Background="#11685D" CornerRadius="8" Width="34" Height="34">
-     <Path Data="M0,8 V12 M5,3 V17 M10,0 V20 M15,5 V15 M20,8 V12" Stroke="White" StrokeThickness="2.4"
-      StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-    </Border>
-    <TextBlock Margin="10,0" VerticalAlignment="Center" FontSize="20" FontWeight="SemiBold">文字转语音</TextBlock>
-   </StackPanel>
-  </DockPanel>
-  <Grid Grid.Row="1">
-   <TextBox x:Name="Editor" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top"
-    FontSize="16" Padding="12" VerticalScrollBarVisibility="Auto" TextChanged="InvalidateAudio"/>
-   <TextBlock x:Name="Placeholder" Margin="14" Foreground="#78838C" IsHitTestVisible="False">输入或粘贴要朗读的文字…</TextBlock>
-  </Grid>
-  <Grid Grid.Row="2" Margin="0,14" x:Name="Options">
-   <Grid.ColumnDefinitions>
-    <ColumnDefinition Width="Auto"/><ColumnDefinition Width="1.2*"/><ColumnDefinition Width="Auto"/>
-    <ColumnDefinition Width="*"/><ColumnDefinition Width="52"/>
-   </Grid.ColumnDefinitions>
-   <TextBlock Style="{StaticResource LabelText}" Margin="0,0,9,0">音色</TextBlock>
-   <ComboBox Grid.Column="1" x:Name="Voices" DisplayMemberPath="Name" SelectedValuePath="Id" SelectionChanged="InvalidateAudio"/>
-   <TextBlock Grid.Column="2" Style="{StaticResource LabelText}" Margin="18,0,10,0">语速</TextBlock>
-   <Slider Grid.Column="3" x:Name="Rate" Minimum="0.5" Maximum="2" TickFrequency="0.05" IsSnapToTickEnabled="True"
-    Value="1" VerticalAlignment="Center" ValueChanged="InvalidateAudio"/>
-   <TextBlock Grid.Column="4" VerticalAlignment="Center" TextAlignment="Right" Text="{Binding ElementName=Rate,Path=Value,StringFormat={}{0:F2}×}"/>
-  </Grid>
-  <Border Grid.Row="3" Background="White" CornerRadius="8" Padding="12,10" BorderBrush="#E0E6EB" BorderThickness="1">
-   <StackPanel>
-    <DockPanel>
-     <TextBlock x:Name="Duration" DockPanel.Dock="Right" FontWeight="SemiBold" Margin="12,0,0,0"/>
-     <TextBlock x:Name="Status" TextWrapping="Wrap" Foreground="#134E46"/>
-    </DockPanel>
-    <ProgressBar x:Name="Progress" Height="4" Maximum="1" Margin="0,10,0,0" Foreground="#118570"/>
-   </StackPanel>
-  </Border>
-  <Grid Grid.Row="4" Margin="0,16,0,10">
-   <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition Width="1.3*"/></Grid.ColumnDefinitions>
-   <Button x:Name="Generate" Click="GenerateClick" Height="38" HorizontalAlignment="Stretch">生成语音</Button>
-   <Button x:Name="Preview" Grid.Column="1" Margin="10,0" Click="PreviewClick" Height="38" HorizontalAlignment="Stretch">试听</Button>
-   <Button x:Name="Send" Grid.Column="2" Click="SendClick" Height="38" HorizontalAlignment="Stretch" Background="#11685D" Foreground="White">发送语音</Button>
-   <Button x:Name="Cancel" Grid.ColumnSpan="3" Click="CancelClick" Height="38" HorizontalAlignment="Stretch" Visibility="Collapsed">取消</Button>
-  </Grid>
-  <TextBlock x:Name="Hint" Grid.Row="5" Style="{StaticResource LabelText}" HorizontalAlignment="Center">Ctrl + Enter 生成并发送</TextBlock>
- </Grid>
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="TextToMic" Width="474" SizeToContent="Height"
+ Icon="TextToMic.ico" Topmost="True" WindowStyle="None" AllowsTransparency="True" ResizeMode="NoResize" Background="Transparent"
+ FontFamily="Microsoft YaHei UI" FontSize="14" WindowStartupLocation="CenterScreen"
+ UseLayoutRounding="True" PreviewKeyDown="OnKey" Closing="OnClosing">
+ <Window.Resources>
+  <Style TargetType="Button">
+   <Setter Property="Foreground" Value="#50585F"/>
+   <Setter Property="Background" Value="Transparent"/>
+   <Setter Property="Height" Value="34"/>
+   <Setter Property="MinWidth" Value="34"/>
+   <Setter Property="Padding" Value="10,0"/>
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="ToolTipService.ShowOnDisabled" Value="True"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="Button">
+      <Border x:Name="Surface" CornerRadius="7" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+       <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Background" Value="#EBF1F1"/><Setter Property="Foreground" Value="#11685D"/></Trigger>
+       <Trigger Property="IsPressed" Value="True"><Setter TargetName="Surface" Property="Background" Value="#D7E7E5"/></Trigger>
+       <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Surface" Property="Opacity" Value="0.42"/></Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+  <Style x:Key="Glyph" TargetType="TextBlock">
+   <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
+   <Setter Property="FontSize" Value="16"/>
+   <Setter Property="VerticalAlignment" Value="Center"/>
+  </Style>
+ </Window.Resources>
+ <Border Margin="16" BorderThickness="1" BorderBrush="#CDD3D9" CornerRadius="12" Background="White">
+  <Border.Effect><DropShadowEffect BlurRadius="16" ShadowDepth="3" Opacity="0.16" Color="#1B3342"/></Border.Effect>
+  <StackPanel>
+   <Grid Margin="15,12,12,10">
+    <TextBox x:Name="Editor" AcceptsReturn="True" TextWrapping="Wrap" MinLines="2" MaxLines="6"
+     Foreground="#202527" CaretBrush="#118578" FontSize="16" VerticalScrollBarVisibility="Auto"
+     BorderThickness="0" Padding="0" Background="Transparent" TextChanged="InvalidateAudio"
+     AutomationProperties.Name="语音文字">
+     <TextBox.Template><ControlTemplate TargetType="TextBox">
+      <ScrollViewer x:Name="PART_ContentHost" Focusable="False" Background="Transparent"/>
+     </ControlTemplate></TextBox.Template>
+    </TextBox>
+    <TextBlock x:Name="Placeholder" Foreground="#889398" FontSize="16" IsHitTestVisible="False">输入要朗读的文字…</TextBlock>
+   </Grid>
+   <DockPanel Margin="15,0,15,0">
+    <TextBlock x:Name="Duration" DockPanel.Dock="Right" FontSize="12" Margin="8,0,0,8" Foreground="#586A6B"/>
+    <TextBlock x:Name="Status" FontSize="12" Margin="0,0,0,8" TextWrapping="Wrap" Foreground="#11685D"
+     MaxHeight="72" TextTrimming="CharacterEllipsis" ToolTip="{Binding RelativeSource={RelativeSource Self},Path=Text}"/>
+    <DockPanel.Style><Style TargetType="DockPanel">
+     <Style.Triggers><DataTrigger Binding="{Binding ElementName=Status,Path=Text}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+    </Style></DockPanel.Style>
+   </DockPanel>
+   <Border Background="#E2E6E9" Height="1"/>
+   <ProgressBar x:Name="Progress" Height="3" Maximum="1" BorderThickness="0" Foreground="#118578" Visibility="Collapsed"/>
+   <Grid Margin="7,7,9,7" Background="Transparent" MouseLeftButtonDown="DragBar">
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+     <Button x:Name="SettingsButton" Click="SettingsClick" ToolTip="设置" AutomationProperties.Name="设置">
+      <TextBlock Style="{StaticResource Glyph}" Text="&#xE713;" FontSize="18"/>
+     </Button>
+     <Button x:Name="Dismiss" Click="DismissClick" ToolTip="关闭浮窗 (Esc)" AutomationProperties.Name="关闭">
+      <TextBlock Style="{StaticResource Glyph}" Text="&#xE711;"/>
+     </Button>
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+     <Button x:Name="Generate" Click="GenerateClick" ToolTip="生成语音">
+      <StackPanel Orientation="Horizontal">
+       <Path Data="M1,6 V10 M5,3 V13 M9,0 V16 M13,4 V12 M17,6 V10" Stroke="{Binding Foreground,RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" Margin="0,0,7,0"/>
+       <TextBlock Text="生成"/>
+      </StackPanel>
+     </Button>
+     <Button x:Name="Preview" Click="PreviewClick">
+      <StackPanel Orientation="Horizontal">
+       <TextBlock Style="{StaticResource Glyph}" Text="&#xE767;" Margin="0,0,7,0"/>
+       <TextBlock Text="试听"/>
+      </StackPanel>
+     </Button>
+     <Button x:Name="Send" Click="SendClick" Margin="7,0,0,0" Foreground="White" Background="#116F64" Padding="15,0">
+      <StackPanel Orientation="Horizontal">
+       <Path Data="M1,6 L17,1 L12,17 L8,10 Z M8,10 L17,1" Stroke="{Binding Foreground,RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.5" StrokeLineJoin="Round" VerticalAlignment="Center" Margin="0,0,8,0"/>
+       <TextBlock Text="发送"/>
+      </StackPanel>
+     </Button>
+     <Button x:Name="Cancel" Click="CancelClick" Background="#E8F2F0" Visibility="Collapsed" Padding="15,0">取消</Button>
+    </StackPanel>
+   </Grid>
+  </StackPanel>
+ </Border>
 </Window>

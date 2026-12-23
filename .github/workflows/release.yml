@@ -53,7 +53,7 @@ jobs:
           - **self-contained** 包含 .NET 10 桌面运行时，可直接运行。
           - **framework-dependent** 使用系统运行时。若启动时提示缺少运行时，请安装 [.NET 10 Desktop Runtime x64](https://dotnet.microsoft.com/download/dotnet/10.0)。
 
-          两个版本均含 MeloTTS 离线模型。使用虚拟麦克风需另行安装 VB-CABLE。
+          两个版本均支持 Edge TTS 在线合成和 Windows 系统语音离线合成。使用虚拟麦克风需另行安装 VB-CABLE。
           '@ | Set-Content -Encoding utf8 release-notes.md
           gh release create $version @assets --target $env:GITHUB_SHA --title "TextToMic $version" --notes-file release-notes.md
           if ($LASTEXITCODE -ne 0) { throw 'GitHub Release creation failed' }

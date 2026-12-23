@@ -24,9 +24,6 @@ internal static partial class Keyboard
     private static extern short GetAsyncKeyState(int key);
 
     [DllImport("user32.dll")]
-    internal static extern nint GetForegroundWindow();
-
-    [DllImport("user32.dll")]
     private static extern uint MapVirtualKeyW(uint code, uint mapType);
 
     internal static ushort[] ParseKeys(string[] names)
@@ -54,13 +51,14 @@ internal static partial class Keyboard
         return SendInput(1, ref input, Marshal.SizeOf<Input>()) == 1;
     }
 
-    internal static void CheckTarget(nint target)
+    internal static async Task WaitForReleaseAsync(int key, CancellationToken token)
     {
-        if (target == 0 || GetForegroundWindow() != target)
-            throw new InvalidOperationException("前台窗口发生变化，已中止。");
+        while (GetAsyncKeyState(key) < 0 || Modifiers.Any(k => GetAsyncKeyState(k) < 0))
+            await Task.Delay(20, token);
+        await Task.Delay(100, token);
     }
 
-    internal static async Task HoldAsync(nint target, Func<Task> action, string[]? names = null)
+    internal static async Task HoldAsync(Func<Task> action, string[]? names = null)
     {
         var keys = ParseKeys(names ?? ["RALT"]);
         if (Modifiers.Concat(keys).Any(key => GetAsyncKeyState(key) < 0))
@@ -71,7 +69,6 @@ internal static partial class Keyboard
         {
             for (; held < keys.Length; held++)
             {
-                CheckTarget(target);
                 if (!Send(keys[held], false))
                     throw new Win32Exception(Marshal.GetLastWin32Error(), "SendInput 按键失败。");
             }

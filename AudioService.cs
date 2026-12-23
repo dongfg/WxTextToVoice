@@ -17,7 +17,7 @@ internal static class AudioService
     }
 
     // Runs on a worker thread so WASAPI and key release never depend on the WPF dispatcher.
-    internal static async Task RunAsync(Speech speech, string id, RecordingOptions? recording, Func<Task<nint>> restore,
+    internal static async Task RunAsync(Speech speech, string id, RecordingOptions? recording, Func<Task>? confirm,
         IProgress<double> progress, Action<string> status, CancellationToken token)
     {
         if (recording != null && speech.Duration.TotalSeconds > recording.MaxDurationSeconds)
@@ -40,17 +40,15 @@ internal static class AudioService
             else done.TrySetResult();
         };
 
-        async Task Play(nint target)
+        async Task Play()
         {
             token.ThrowIfCancellationRequested();
-            if (target != 0) Keyboard.CheckTarget(target);
             try
             {
                 player.Play();
                 var completion = done.Task.WaitAsync(speech.Duration + TimeSpan.FromSeconds(5), token);
                 while (!completion.IsCompleted)
                 {
-                    if (target != 0) Keyboard.CheckTarget(target);
                     progress.Report((double)wave.Position / wave.Length);
                     await Task.WhenAny(completion, Task.Delay(75));
                 }
@@ -64,33 +62,24 @@ internal static class AudioService
         if (recording == null)
         {
             status("正在试听…");
-            await Play(0);
+            await Play();
             return;
         }
 
-        var target = await restore();
-        async Task DelayWhileFocused(int milliseconds)
-        {
-            for (int left = milliseconds; left > 0; left -= 50)
-            {
-                Keyboard.CheckTarget(target);
-                await Task.Delay(Math.Min(left, 50), token);
-            }
-            Keyboard.CheckTarget(target);
-        }
+        ArgumentNullException.ThrowIfNull(confirm);
+        await confirm();
         if (device.State != DeviceState.Active) throw new IOException("录音设备已离线。");
         token.ThrowIfCancellationRequested();
         bool started = false;
         try
         {
-            await Keyboard.HoldAsync(target, async () =>
+            await Keyboard.HoldAsync(async () =>
             {
                 started = true;
                 status("录音中，请保持目标聊天在前台…");
-                await DelayWhileFocused(recording.StartDelayMs);
-                await Play(target);
-                await DelayWhileFocused(recording.EndDelayMs);
-                Keyboard.CheckTarget(target);
+                await Task.Delay(recording.StartDelayMs, token);
+                await Play();
+                await Task.Delay(recording.EndDelayMs, token);
             }, recording.Hotkey);
         }
         catch (Exception ex) when (started)
@@ -100,4 +89,3 @@ internal static class AudioService
         }
     }
 }
-
