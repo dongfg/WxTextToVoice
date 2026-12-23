@@ -1,76 +1,66 @@
 # TextToMic
 
-Windows x64 桌面工具。将文字合成为语音，经指定的 WASAPI 设备播放，再由目标应用通过虚拟麦克风录制。应用只模拟键盘输入，不读取聊天内容，不更改 Windows 默认音频设备。
+在 Windows 上输入文字，试听合成的声音，再通过微信发送**原生语音气泡**。浮窗默认置顶，你可以在切回聊天窗口前准备好语音。
 
-## 首次运行
+<img src="docs/images/main.png" width="474" alt="TextToMic 浮窗，文字已生成 6.88 秒语音，可试听或发送">
 
-1. 安装 [VB-CABLE](https://vb-audio.com/Cable/)，确认 Windows 中可以看到播放端 CABLE Input 和录音端 CABLE Output。驱动安装后若设备未刷新，请重开微信，必要时重启 Windows。
-2. 将微信麦克风设为 **CABLE Output (VB-Audio Virtual Cable)**，确认手动长按右 Alt 能录制语音、松开能发送。注意 Ctrl + Win 在本机用于语音转文字。
-3. 从 GitHub Releases 下载一个 Windows x64 压缩包，完整解压后运行 `TextToMic.exe`。自包含版无需安装运行时。
-4. 打开设置，发送设备选择 **CABLE Input (VB-Audio Virtual Cable)**，注意区别 CABLE In 16ch。试听设备选择扬声器或耳机。保存后两者独立使用。
-5. 建议先在文件传输助手测试。关闭其他使用虚拟麦克风的通话，避免它们同时收到语音。
+## 下载与安装
 
-## 选择语音服务
+适用于 Windows 10 2004 及以上版本的 64 位电脑。前往 [下载最新版](https://github.com/dongfg/WxTextToVoice/releases/latest)，选择一个 ZIP，完整解压后运行 `TextToMic.exe`。
 
-点击浮窗左下角的齿轮，在设置里选择语音服务、音色和语速。可以编辑示例文字并点击“试听”，使用当前选项和试听设备测试，无需先保存。两种服务都支持调速，不需要安装 Python、启动后台服务或申请密钥。
+| 包名包含 | 适合谁 |
+| --- | --- |
+| **self-contained** | 推荐。不确定电脑有没有安装 .NET 时选这个，解压即可运行。 |
+| **framework-dependent** | 下载体积更小。需要 [.NET 10 桌面运行时 x64](https://dotnet.microsoft.com/download/dotnet/10.0)，缺少时启动会提示下载。 |
 
-| 服务 | 连接方式 | 适用场景 |
-| --- | --- | --- |
-| Edge TTS | 在线 | 默认服务，提供多种普通话、粤语和英语音色。文字会发送给微软，非正式接口可能受网络或服务变更影响。 |
-| Windows | 离线 | 使用 Windows 已安装的语音。音色名称后显示语言，例如 en-US。 |
+只想试听可以直接使用耳机或音箱。要让微信录到合成的声音，还需安装 [VB-CABLE 虚拟音频驱动](https://vb-audio.com/Cable/)。安装后重新打开微信。若设备列表没有刷新，请重启 Windows。
 
-若没有可用音色或缺少中文音色，请在 Windows **设置 → 时间和语言 → 语音 → 管理语音 → 添加语音** 中安装所需语言，完成后重启本应用。参见[微软语音安装说明](https://support.microsoft.com/zh-cn/accessibility/windows/narrator/appendix-a-supported-languages-and-voices)。离线服务不会自动切换到在线服务。
+## 首次设置
 
-## 生成和发送
+点击浮窗左下角的齿轮。**TextToMic 把声音送入 Input，微信从 Output 录音。** 两端名称很相似，请按下表选择。
 
-1. 主窗口默认置顶。拖动底栏空白处可移动窗口。程序不注册常驻唤起键，也不自动寻找或切换聊天窗口。
-2. 输入文字，点击 **生成**。生成完成后可以 **试听** 或点击 **发送**。Ctrl + Enter 在未生成时只生成，已生成时进入等待确认。修改文字、服务、音色或语速会清除旧音频。
-3. 点击发送后，按浮窗提示在 60 秒内手动切到微信，确认聊天对象，点击输入框，按下并松开 **F8**（或你设置的确认发送键）。等待时可以点击取消。超时后不会开始录音。
-4. 应用自动按住右 Alt，等待 300 毫秒，向发送设备播放音频，结束后再等 300 毫秒释放按键。录音流程正常结束后自动清空文字和音频。试听、取消、超时或发送异常时保留两者。请自行核实微信语音气泡和内容。
+| 在哪里设置 | 选择哪个设备 |
+| --- | --- |
+| TextToMic → 发送设备 | **CABLE Input** (VB-Audio Virtual Cable)，注意避开 CABLE In 16ch |
+| 微信 → 麦克风 | **CABLE Output** (VB-Audio Virtual Cable) |
+| TextToMic → 试听设备 | 自己的耳机或扬声器 |
 
-**桌面版不检查当前应用、窗口或输入焦点。** 请确认微信输入框已激活后再按确认键，录音期间不要切换窗口。松开录音键可能立即发送，录音中断也可能发送残缺语音。
+选择语音服务、音色和语速，编辑示例文字，点击 **试听**。满意后点击 **保存**。
 
-### 托盘与快捷键
+- **Edge TTS · 在线** 默认使用，支持普通话、粤语和英语等。文字会发送给微软，网络或服务变化可能影响合成。
+- **Windows · 离线** 使用电脑上已安装的音色，在本机合成。缺少中文音色时，在 Windows **设置 → 时间和语言 → 语音 → 管理语音 → 添加语音** 中安装中文语音，然后重启 TextToMic。可参考[微软安装说明](https://support.microsoft.com/zh-cn/accessibility/windows/narrator/appendix-a-supported-languages-and-voices)。
 
-- 空闲时按 Esc 或点击 × 隐藏浮窗，点击托盘图标重新打开。右键托盘菜单可打开窗口、设置或退出。
-- 在设置中分别配置确认发送键和长按录音键。确认键仅等待发送时临时注册，支持 F1–F11 或 CTRL、SHIFT、ALT、WIN 配合一个字母或数字，例如 CTRL + SHIFT + V。按键被占用时请更换。确认、取消或超时后自动注销。
-- 录音键由程序按下和释放，请勿手动长按。默认时长上限 55 秒，超长仅可试听。开头或结尾缺字时可分别增大启动或结束延迟。
+<img src="docs/images/settings.png" width="530" alt="设置示例，试听使用扬声器，发送使用 CABLE Input，确认键为 F8，录音键为右 Alt">
 
-## 配置与隐私
+## 发送第一条语音
 
-设置保存到 `%LOCALAPPDATA%\TextToMic\settings.json`，使用设备 ID。设备重装或离线后请重新打开设置选择设备。语音服务、音色与语速在设置中统一修改。
+建议先在微信 **文件传输助手** 中测试。点击聊天输入框，确认你的微信能用长按右 Alt 录音、松开发送。如果使用其他录音键，请先在 TextToMic 设置中修改。
 
-录音键默认 RALT。可用 + 按顺序组合 1 至 4 个键，支持 RALT、ALT、CTRL、SHIFT、LWIN、RWIN、SPACE 和 A–Z。释放顺序与按下相反。前后延迟各 0–5000 毫秒，最大语音时长 1–600 秒，目标应用可能另有限制。
+1. 在浮窗输入文字，点击 **生成**。看到时长后可以先 **试听**。
+2. 点击 **发送**，浮窗进入等待确认状态。此时还没有开始录音。
+3. 在 60 秒内切到微信，核对聊天对象，**点击聊天输入框，再按一下 F8**。如果改变主意，可以在等待时取消。
+4. 等待播放完毕。应用会自动按住并释放右 Alt，期间请勿切换窗口或手动按录音键。最后在微信中检查语音气泡。
 
-应用不把输入文字和合成音频保存到磁盘。可通过实现 `ITtsProvider` 更换服务，接口返回完整 PCM 音频和格式。
+> TextToMic 不会识别当前窗口、输入框或聊天对象。请确认光标在正确的聊天输入框中再按 F8。录音中断时，微信仍可能发出不完整的语音。
 
-## 手动发布
+录音流程正常结束后，浮窗会清空文字和音频。请在微信中确认是否送达。取消等待、超时或发送异常时会保留内容。修改文字、服务、音色或语速后需要重新生成。
 
-在 GitHub 的 Actions 页面选择 **Publish Windows release → Run workflow**，选择 master 或需要发布的分支后确认。提交和标签推送不会自动发布。工作流使用仓库自带的 GITHUB_TOKEN 创建 Release 并上传两个 Windows x64 包。
+## 快捷键与浮窗
 
-- **self-contained** 内置 .NET 10 桌面运行时。
-- **framework-dependent** 使用系统安装的 .NET 10 桌面运行时。缺少时 Windows 应用宿主会提示下载。也可以手动安装 [.NET 10 Desktop Runtime x64](https://dotnet.microsoft.com/download/dotnet/10.0)。
+| 操作 | 效果 |
+| --- | --- |
+| Ctrl + Enter | 未生成时生成语音，已生成且可发送时进入等待确认 |
+| F8 | 仅在等待确认期间生效。被占用时，可在设置中换成 F9 或 Ctrl + Shift + V 等组合键 |
+| Esc 或 × | 空闲时隐藏浮窗。点击托盘图标重新打开，右键可进入设置或退出 |
+| 拖动底栏空白处 | 移动置顶浮窗 |
 
-自包含版仅附带简体中文卫星资源，依赖系统运行时的版本使用本机运行时资源。
+## 常见问题
 
-版本号按北京时间计算，格式为 YY.MM.Index。当月首次为 1，之后取当月已发布版本的最大序号加 1。例如 26.12.1、26.12.2、27.01.1。草稿不计入，发布任务串行执行。
+- **能试听，微信却没有声音？** 检查两端设备是否选反，确认微信输入框已激活。设备重装后请重新选择并保存。
+- **开头或结尾缺字？** 分别调大启动延迟或结束延迟，默认各 300 毫秒。
+- **可以试听，不能发送？** 检查是否已选择发送设备。默认时长上限为 55 秒，可缩短文字、提高语速或调整上限。微信本身也可能限制时长。
+- **切回真人通话怎么做？** 把微信麦克风改回自己的麦克风。其他使用 CABLE Output 的通话也可能收到合成声音。
 
-## 本地构建与打包
+## 隐私与设置
 
-Windows 10 2004 或更高版本，x64、.NET 10 SDK、WPF。项目使用 NAudio.Wasapi 和 NAudio.WinMM。托盘图标使用 Windows 桌面框架内置的 NotifyIcon。开发机可在 PowerShell 中运行以下命令。
-
-```powershell
-$dotnet = "$env:LOCALAPPDATA\TextToMic\sdk\dotnet.exe"
-if (!(Test-Path $dotnet)) { $dotnet = "dotnet" }
-& $dotnet build -c Release
-& $dotnet run
-.\Publish.ps1
-```
-
-Publish.ps1 在 bin/releases/版本号 下生成两个 ZIP。手动运行脚本时可用 `-Version 26.12.1` 指定版本，省略时默认使用本月序号 1。本地打包不会发布到 GitHub。分发时直接提供 ZIP，用户解压后运行 TextToMic.exe 即可。VB-CABLE 驱动仍需单独安装。
-
-[阶段一 WAV 验证程序](Phase1/README.md) 使用同一项目，构建时增加 `-p:Probe=true`。
-
-## 第三方代码
-
-[AtmoOmen/EdgeTTS](https://github.com/AtmoOmen/EdgeTTS/tree/77733c6cd06515aebcce377ffbe8946016b36638/Network) 的三个网络客户端文件位于 ThirdParty/EdgeTTS，随发布包保留 [MIT 许可证](ThirdParty/EdgeTTS/LICENSE)。
+TextToMic 不读取聊天记录，不更改 Windows 默认音频设备，也不在磁盘上保存输入文字和合成音频。Windows 离线语音不可用时不会自动切换到在线服务。设置保存在 `%LOCALAPPDATA%\TextToMic\settings.json`。
