@@ -50,7 +50,12 @@ foreach ($flavor in 'self-contained', 'framework-dependent') {
             )
         }
         $archive = Join-Path $staging $zip
-        [IO.Compression.ZipFile]::CreateFromDirectory($out, $archive, [IO.Compression.CompressionLevel]::Fastest, $false)
+        $compression = if ([IO.Compression.CompressionLevel]::SmallestSize -ne $null) {
+            [IO.Compression.CompressionLevel]::SmallestSize
+        } else {
+            [IO.Compression.CompressionLevel]::Optimal
+        }
+        [IO.Compression.ZipFile]::CreateFromDirectory($out, $archive, $compression, $false)
         Move-Item -LiteralPath $archive -Destination (Join-Path $destination $zip) -Force
         Write-Host "Created $zip"
     }

@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 
-internal static partial class Keyboard
+internal static class Keyboard
 {
     private const ushort RightAlt = 0xA5; // VK_RMENU
     private const uint ExtendedKey = 0x01, KeyUp = 0x02;
@@ -58,9 +58,9 @@ internal static partial class Keyboard
         await Task.Delay(100, token);
     }
 
-    internal static async Task HoldAsync(Func<Task> action, string[]? names = null)
+    internal static async Task HoldAsync(Func<Task> action, string[] names)
     {
-        var keys = ParseKeys(names ?? ["RALT"]);
+        var keys = ParseKeys(names);
         if (Modifiers.Concat(keys).Any(key => GetAsyncKeyState(key) < 0))
             throw new InvalidOperationException("请先松开录音键和所有修饰键。");
 

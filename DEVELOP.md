@@ -42,7 +42,7 @@ if (!(Test-Path $dotnet)) { $dotnet = "dotnet" }
 
 Publish.ps1 在 bin/releases/版本号 下生成两个 ZIP。手动运行脚本时可用 `-Version 26.12.1` 指定版本，省略时默认使用本月序号 1。本地打包不会发布到 GitHub。分发时直接提供 ZIP，用户解压后运行 TextToMic.exe 即可。VB-CABLE 驱动仍需单独安装。
 
-[阶段一 WAV 验证程序](Phase1/README.md) 使用同一项目，构建时增加 `-p:Probe=true`。
+建议使用 PowerShell 7.2 或更高版本打包，以启用 ZIP 的 `SmallestSize` 压缩级别。旧环境回退到 `Optimal`。两个包都需要 Windows 语音合成使用的 `Microsoft.Windows.SDK.NET.dll` 和 `WinRT.Runtime.dll`。
 
 ## 手动发布
 

@@ -1,8 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <OutputType Condition="'$(Probe)' == 'true'">Exe</OutputType>
-    <EnableDefaultApplicationDefinition Condition="'$(Probe)' == 'true'">false</EnableDefaultApplicationDefinition>
     <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <UseWPF>true</UseWPF>
     <PlatformTarget>x64</PlatformTarget>
@@ -18,14 +16,6 @@
     <None Update="ThirdParty\EdgeTTS\LICENSE" CopyToOutputDirectory="PreserveNewest" />
     <Using Include="System.IO" />
     <FrameworkReference Include="Microsoft.WindowsDesktop.App.WindowsForms" />
-  </ItemGroup>
-  <ItemGroup Condition="'$(Probe)' != 'true'">
     <Resource Include="TextToMic.ico" />
-    <Compile Remove="Phase1\*.cs" />
-  </ItemGroup>
-  <ItemGroup Condition="'$(Probe)' == 'true'">
-    <Page Remove="App.xaml;MainWindow.xaml;SettingsWindow.xaml" />
-    <Compile Remove="*.xaml.cs;Tray.cs;LocalTts.cs" />
-    <None Update="Phase1\sample.wav" Link="sample.wav" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
