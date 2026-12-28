@@ -8,6 +8,8 @@ public partial class SettingsWindow : Window
 
     private CancellationTokenSource? test;
     private bool closeAfterTest;
+    private bool tokenChanged;
+    private CancellationTokenSource? refresh;
     private string suggested = "";
     internal AppSettings Result { get; private set; }
 
@@ -15,6 +17,15 @@ public partial class SettingsWindow : Window
     {
         InitializeComponent();
         Result = settings;
+
+        var api = settings.Tts.OpenAi;
+        Endpoint.Text = api.Endpoint;
+        Model.Text = api.Model;
+        CustomVoice.Text = api.Voice;
+        try { ApiToken.Password = api.ReadToken(); }
+        catch (InvalidDataException ex) { Error.Text = ex.Message; tokenChanged = true; }
+        ApiToken.PasswordChanged += (_, _) => { tokenChanged = true; ResetLists(); };
+        Endpoint.TextChanged += (_, _) => { ApiToken.Clear(); ResetLists(); };
 
         Provider.ItemsSource = providers;
         Provider.SelectedValue = settings.Tts.Provider;
@@ -38,7 +49,15 @@ public partial class SettingsWindow : Window
     {
         var provider = Provider.SelectedItem as ITtsProvider;
         Description.Text = provider?.Description ?? "请选择语音服务。";
+        bool custom = provider is OpenAiTtsProvider;
+        PresetVoice.Visibility = custom ? Visibility.Collapsed : Visibility.Visible;
+        CustomControls.Visibility = custom ? Visibility.Visible : Visibility.Collapsed;
         Voices.ItemsSource = provider?.Voices;
+        if (custom)
+        {
+            UpdateSample(false);
+            return;
+        }
         if (provider?.Id == Result.Tts.Provider) Voices.SelectedValue = Result.Tts.Voice;
         if (Voices.SelectedIndex < 0 && Voices.Items.Count > 0) Voices.SelectedIndex = 0;
     }
@@ -46,9 +65,14 @@ public partial class SettingsWindow : Window
     private void VoiceChanged(object sender, RoutedEventArgs e)
     {
         if (Voices.SelectedItem is not Voice voice) return;
+        UpdateSample(voice.Id.StartsWith("en-") || voice.Name.Contains(" · en-"));
+    }
+
+    private void UpdateSample(bool english)
+    {
         if (Sample.Text == suggested)
         {
-            suggested = voice.Id.StartsWith("en-") || voice.Name.Contains(" · en-")
+            suggested = english
                 ? "Hello! This is a voice preview."
                 : "你好，今天的天气真不错。";
             Sample.Text = suggested;
@@ -56,18 +80,88 @@ public partial class SettingsWindow : Window
         TestStatus.Text = "";
     }
 
+    private OpenAiOptions ReadApi()
+    {
+        var encrypted = tokenChanged ? OpenAiOptions.Protect(ApiToken.Password.Trim())
+            : Result.Tts.OpenAi.ProtectedToken;
+        return new(Endpoint.Text.Trim(), Model.Text.Trim(), CustomVoice.Text.Trim(), encrypted);
+    }
+
+    private static void SetItems(System.Windows.Controls.ComboBox box, OpenAiItem[]? items)
+    {
+        string id = box.Text;
+        box.ItemsSource = items;
+        box.Text = id;
+    }
+
+    private void ResetLists()
+    {
+        refresh?.Cancel();
+        refresh = null;
+        RefreshLists.IsEnabled = true;
+        SetItems(Model, null);
+        SetItems(CustomVoice, null);
+        ListStatus.Text = "";
+    }
+
+    private async void RefreshClick(object sender, RoutedEventArgs e)
+    {
+        using var current = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        refresh = current;
+        RefreshLists.IsEnabled = false;
+        ListStatus.Text = "正在获取模型和音色…";
+        try
+        {
+            var api = ReadApi();
+            api.SpeechUri();
+            async Task<string> LoadList(bool voices)
+            {
+                string label = voices ? "音色" : "模型";
+                try
+                {
+                    var items = await OpenAiTtsProvider.ListAsync(api, voices, current.Token);
+                    if (refresh == current) SetItems(voices ? CustomVoice : Model, items);
+                    return $"{label} {items.Length} 个";
+                }
+                catch (OperationCanceledException) { return $"{label}请求超时"; }
+                catch (Exception ex) { return $"{label}获取失败，{ex.Message}"; }
+            }
+
+            var results = await Task.WhenAll(LoadList(false), LoadList(true));
+            if (refresh == current) ListStatus.Text = string.Join(" · ", results) + "。可手动输入 ID。";
+        }
+        catch (Exception ex) { ListStatus.Text = ex.Message; }
+        finally
+        {
+            if (refresh == current)
+            {
+                refresh = null;
+                RefreshLists.IsEnabled = true;
+            }
+        }
+    }
+
     private TtsOptions ReadSpeechOptions()
     {
         if (!double.TryParse(Rate.Text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var rate)
             || !double.IsFinite(rate) || rate is < 0.5 or > 2)
             throw new ArgumentException("语速范围为 0.5–2.0。");
+        var previous = Result.Tts;
+        if (Provider.SelectedItem is OpenAiTtsProvider)
+        {
+            var api = ReadApi();
+            api.Validate();
+            return previous with { Provider = OpenAiTtsProvider.ProviderId, Rate = rate, OpenAi = api };
+        }
         if (Provider.SelectedItem is not ITtsProvider provider || Voices.SelectedItem is not Voice voice)
             throw new ArgumentException("请选择可用的语音服务和音色。");
-        return new(provider.Id, voice.Id, rate);
+        return previous with { Provider = provider.Id, Voice = voice.Id, Rate = rate };
     }
 
     private void OnClosing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
+        refresh?.Cancel();
+        refresh = null;
         if (test == null) return;
         e.Cancel = true;
         closeAfterTest = true;
@@ -99,8 +193,8 @@ public partial class SettingsWindow : Window
             TestIcon.Text = "\uE71A";
             TestStatus.Text = "正在生成试听语音…";
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(current.Token);
-            if (provider.Id == "edge") timeout.CancelAfter(TimeSpan.FromSeconds(60));
-            var audio = await Task.Run(() => provider.GenerateAsync(text, tts.Voice, tts.Rate, timeout.Token), timeout.Token);
+            if (provider is EdgeTtsProvider or OpenAiTtsProvider) timeout.CancelAfter(TimeSpan.FromSeconds(60));
+            var audio = await Task.Run(() => provider.GenerateAsync(text, tts, timeout.Token), timeout.Token);
             timeout.Token.ThrowIfCancellationRequested();
             TestStatus.Text = "正在试听…";
             await Task.Run(() => AudioService.RunAsync(audio, id, null, null, new Progress<double>(), _ => { }, current.Token), current.Token);

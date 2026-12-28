@@ -12,5 +12,5 @@ internal interface ITtsProvider
     string Name { get; }
     string Description { get; }
     Voice[] Voices { get; }
-    Task<Speech> GenerateAsync(string text, string voice, double rate, CancellationToken token);
+    Task<Speech> GenerateAsync(string text, TtsOptions options, CancellationToken token);
 }

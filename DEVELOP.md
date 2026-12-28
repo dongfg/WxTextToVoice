@@ -10,6 +10,7 @@
 | [SettingsWindow.xaml.cs](SettingsWindow.xaml.cs) | 校验语音、音频和录音设置，使用未保存的选项试听。 |
 | [ITtsProvider.cs](ITtsProvider.cs) | 定义合成接口。新服务应返回完整 PCM 和音频格式，在主窗口的服务列表注册。 |
 | [EdgeTtsProvider.cs](EdgeTtsProvider.cs) 和 [LocalTts.cs](LocalTts.cs) | 分别实现 Edge 在线合成和 Windows 本机合成。离线服务不可用时不得自动上传文本。 |
+| [OpenAiTtsProvider.cs](OpenAiTtsProvider.cs) | 请求 OpenAI 兼容接口。自定义音色取自 `tts.openAi.voice`，`tts.voice` 保留给内置服务。 |
 | [AudioService.cs](AudioService.cs) | 用 NAudio 枚举播放设备，按设备 ID 通过 WASAPI 播放，处理录音延迟、进度及清理。 |
 | [ConfirmShortcut.cs](ConfirmShortcut.cs) 和 [Keyboard.cs](Keyboard.cs) | 等待确认期间临时注册快捷键，确认后使用 SendInput 按下录音键并逆序释放。 |
 | [AppSettings.cs](AppSettings.cs) | 用 System.Text.Json 读写本地设置。 |
@@ -24,6 +25,8 @@
 ## 验证要点
 
 - 在设置中切换服务、音色和语速，检查试听设备与发送设备互相独立。
+- 检查自定义服务的模型和音色列表读取 `data[].id`。音色名称与 ID 不同时，确认请求使用 ID。单个列表返回 404 时，另一个列表应正常加载，手填值应保留。
+- 自定义服务分别测试空 Token 和带 Token 的请求，确认修改地址会清空密钥。检查未保存配置的试听、保存后重启、HTTP 401、空响应及取消合成。
 - 生成后修改文本，确认旧音频失效。超过时长限制时应允许试听、禁止发送。
 - 取消等待或等待超时后，检查快捷键已注销，文本和音频仍在。录音结束后应释放模拟按键。
 - 在文件传输助手中人工验证语音气泡及首尾完整性。应用不检查目标窗口或送达状态，不要把按键释放当作消息回执。

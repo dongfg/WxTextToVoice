@@ -29,8 +29,19 @@
 
 - **Edge TTS · 在线** 默认使用，支持普通话、粤语和英语等。文字会发送给微软，网络或服务变化可能影响合成。
 - **Windows · 离线** 使用电脑上已安装的音色，在本机合成。缺少中文音色时，在 Windows **设置 → 时间和语言 → 语音 → 管理语音 → 添加语音** 中安装中文语音，然后重启 TextToMic。可参考[微软安装说明](https://support.microsoft.com/zh-cn/accessibility/windows/narrator/appendix-a-supported-languages-and-voices)。
+- **自定义 · OpenAI 兼容** 可连接自建或第三方语音服务。试听和生成时，文字都会发送至你填写的地址。
 
 <img src="docs/images/settings.png" width="530" alt="设置示例，试听使用扬声器，发送使用 CABLE Input，确认键为 F8，录音键为右 Alt">
+
+### 自定义语音服务
+
+选择 **自定义 · OpenAI 兼容**，填写服务地址、模型和音色 ID。地址可以是 `http://localhost:8000`、`http://localhost:8000/v1` 或完整的 `http://localhost:8000/v1/audio/speech`。模型和音色默认为 `tts-1` 和 `alloy`，请按服务实际支持的名称修改。
+
+无需鉴权时留空 Token。需要鉴权时只填密钥，应用会自动添加 `Bearer` 前缀。保存时使用 Windows 当前用户的 DPAPI 加密 Token。修改地址会清空输入框中的 Token，换电脑或 Windows 账户后也需重新填写。远程服务建议使用 HTTPS，HTTP 会明文传输文字和密钥。
+
+填写地址和可选的 Token 后，点击 **刷新列表**。应用会同时请求 `GET /v1/models` 和 `GET /v1/voices`，与合成接口共用鉴权。模型按 ID 显示，音色可查看名称、ID、描述和语言。刷新会保留当前输入，请从下拉框选择服务支持的模型和音色，例如 `ownvoice-v2pro` 和 `myvoice`。如果服务不提供列表，也可以手动输入 ID。
+
+点击 **试听** 可在保存前验证配置。应用向 `POST /v1/audio/speech` 发送 `model`、`input`、`voice`、`speed` 和 `response_format: "mp3"`。服务需直接返回 MP3 或 PCM WAV 音频，不支持返回 JSON 下载链接或重定向。合成超时为 60 秒，响应上限为 32 MiB。
 
 ## 发送第一条语音
 
