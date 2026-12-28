@@ -19,9 +19,10 @@ internal sealed class EdgeTtsProvider : ITtsProvider
         new("en-US-JennyNeural", "Jenny · 美式英语")
     ];
 
-    public async Task<Speech> GenerateAsync(string text, string voice, double rate, CancellationToken token)
+    public async Task<Speech> GenerateAsync(string text, TtsOptions options, CancellationToken token)
     {
         if (string.IsNullOrWhiteSpace(text)) throw new ArgumentException("请先输入文字。");
+        var voice = options.Voice;
         var locale = voice[..5];
         var name = $"Microsoft Server Speech Text to Speech Voice ({locale}, {voice[6..]})";
         XNamespace ns = "http://www.w3.org/2001/10/synthesis";
@@ -29,7 +30,7 @@ internal sealed class EdgeTtsProvider : ITtsProvider
             new XAttribute(XNamespace.Xml + "lang", locale),
             new XElement(ns + "voice", new XAttribute("name", name),
                 new XElement(ns + "prosody", new XAttribute("pitch", "+0Hz"),
-                    new XAttribute("rate", $"{Math.Round(100 * rate - 100):+0;-0;+0}%"),
+                    new XAttribute("rate", $"{Math.Round(100 * options.Rate - 100):+0;-0;+0}%"),
                     new XAttribute("volume", "+0%"), text))).ToString(SaveOptions.DisableFormatting);
         if (Encoding.UTF8.GetByteCount(ssml) > 60000)
             throw new ArgumentException("文本过长，请缩短后重新生成。");

@@ -1,6 +1,9 @@
 using System.Text.Json;
 
-internal sealed record TtsOptions(string Provider = "edge", string Voice = "zh-CN-YunxiNeural", double Rate = 1);
+internal sealed record TtsOptions(string Provider = "edge", string Voice = "zh-CN-YunxiNeural", double Rate = 1)
+{
+    public OpenAiOptions OpenAi { get; init; } = new();
+}
 internal sealed record AudioOptions(string OutputDeviceId = "", string PreviewDeviceId = "");
 internal sealed record RecordingOptions
 {
@@ -22,9 +25,11 @@ internal sealed record AppSettings
 
     internal void Validate()
     {
-        if (Tts == null || string.IsNullOrWhiteSpace(Tts.Provider) || string.IsNullOrWhiteSpace(Tts.Voice)
+        if (Tts == null || string.IsNullOrWhiteSpace(Tts.Provider) || Tts.OpenAi == null
+            || (Tts.Provider != OpenAiTtsProvider.ProviderId && string.IsNullOrWhiteSpace(Tts.Voice))
             || Tts.Rate is < 0.5 or > 2 || !double.IsFinite(Tts.Rate))
             throw new InvalidDataException("请检查语音服务、音色和语速。");
+        if (Tts.Provider == OpenAiTtsProvider.ProviderId) Tts.OpenAi.Validate();
         if (Audio?.OutputDeviceId == null || Audio.PreviewDeviceId == null)
             throw new InvalidDataException("音频设备配置无效。");
         if (Recording == null || Recording.StartDelayMs is < 0 or > 5000 ||

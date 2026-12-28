@@ -23,9 +23,9 @@ internal sealed class WindowsTtsProvider : ITtsProvider
         catch (COMException) { return []; }
     }
 
-    public async Task<Speech> GenerateAsync(string text, string voice, double rate, CancellationToken token)
+    public async Task<Speech> GenerateAsync(string text, TtsOptions options, CancellationToken token)
     {
-        try { return await SynthesizeAsync(text, voice, rate, token); }
+        try { return await SynthesizeAsync(text, options.Voice, options.Rate, token); }
         catch (COMException ex)
         {
             throw new InvalidOperationException("Windows 语音暂不可用。" + InstallHelp, ex);

@@ -7,13 +7,13 @@ namespace TextToMic;
 
 public partial class MainWindow : Window
 {
-    private readonly ITtsProvider[] providers = [new EdgeTtsProvider(), new WindowsTtsProvider()];
+    private readonly ITtsProvider[] providers = [new EdgeTtsProvider(), new WindowsTtsProvider(), new OpenAiTtsProvider()];
     private AppSettings settings = new();
     private Speech? speech;
     private CancellationTokenSource? operation;
     private bool ready, closing, dialogOpen;
     private ITtsProvider? Provider => providers.FirstOrDefault(p => p.Id == settings.Tts.Provider
-        && p.Voices.Any(v => v.Id == settings.Tts.Voice));
+        && (p is OpenAiTtsProvider || p.Voices.Any(v => v.Id == settings.Tts.Voice)));
     private bool TooLong => speech != null && speech.Duration.TotalSeconds > settings.Recording.MaxDurationSeconds;
     private Tray? tray;
     protected override void OnSourceInitialized(EventArgs e)
@@ -190,10 +190,9 @@ public partial class MainWindow : Window
                 Progress.IsIndeterminate = true;
                 var text = Editor.Text.Trim();
                 var provider = Provider ?? throw new InvalidOperationException("请在设置中选择音色。");
-                var voice = settings.Tts.Voice;
-                double rate = settings.Tts.Rate;
+                var tts = settings.Tts;
                 using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
-                if (provider.Id == "edge") timeout.CancelAfter(TimeSpan.FromSeconds(60));
+                if (provider is EdgeTtsProvider or OpenAiTtsProvider) timeout.CancelAfter(TimeSpan.FromSeconds(60));
                 var clock = System.Diagnostics.Stopwatch.StartNew();
                 var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
                 timer.Tick += (_, _) =>
@@ -203,7 +202,7 @@ public partial class MainWindow : Window
                 timer.Start();
                 try
                 {
-                    var result = await Task.Run(() => provider.GenerateAsync(text, voice, rate, timeout.Token), timeout.Token);
+                    var result = await Task.Run(() => provider.GenerateAsync(text, tts, timeout.Token), timeout.Token);
                     timeout.Token.ThrowIfCancellationRequested();
                     speech = result;
                 }
